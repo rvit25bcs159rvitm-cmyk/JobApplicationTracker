@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login - Job Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Job Application Tracker</h1>
+        <p>Welcome Back!</p>
+    </header>
+
+    <section class="login-box">
+
+        <h2>Login to Your Account</h2>
+
+        <form onsubmit="loginUser(event)">
+
+            <input type="email"
+                   id="email"
+                   placeholder="Enter Email"
+                   required>
+
+            <input type="password"
+                   id="password"
+                   placeholder="Enter Password"
+                   required>
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <p>Don't have an account?</p>
+
+        <a href="register.html">Create Account</a>
+
+    </section>
+
+    <script src="login.js"></script>
+
+</body>
+</html>

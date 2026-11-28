@@ -12,20 +12,17 @@ public class ApiServer {
 
     public static void main(String[] args) throws Exception {
 
-        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
+        int port = Integer.parseInt(
+            System.getenv().getOrDefault("PORT", "8080")
+        );
 
-HttpServer server = HttpServer.create(
-    new InetSocketAddress(port), 0
-); String portValue = System.getenv("PORT");
-
-int port = (portValue == null || portValue.isEmpty())
-        ? 8080
-        : Integer.parseInt(portValue);
+        HttpServer server = HttpServer.create(
+            new InetSocketAddress(port), 0
+        );
 
         server.createContext("/api/test", exchange -> {
 
             String response = "Java Backend Connected Successfully!";
-
             exchange.getResponseHeaders().add(
                 "Access-Control-Allow-Origin", "*"
             );

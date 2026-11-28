@@ -25,7 +25,7 @@ function addApplication() {
         result
     };
 
-    fetch("http://localhost:8080/api/jobs", {
+    fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs", {
         method: "POST",
         headers: {
             "Content-Type": "application/x-www-form-urlencoded"
@@ -101,7 +101,7 @@ function deleteApplication(index) {
         return;
     }
 
-    fetch("http://localhost:8080/api/jobs/" + job.id, {
+    fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs/" + job.id, {
         method: "DELETE"
     })
     .then(response => {
@@ -141,7 +141,7 @@ function editApplication(index) {
             date: date
         };
 
-        fetch("http://localhost:8080/api/jobs/" + job.id, {
+        fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs/" + job.id, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded"
@@ -292,7 +292,7 @@ function logoutUser() {
     window.location.href = "login.html";
 }
 function testBackend() {
-    fetch("http://localhost:8080/api/test")
+    fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/test")
         .then(response => response.text())
         .then(data => {
             alert(data);
@@ -304,7 +304,7 @@ function testBackend() {
 }
 function loadApplicationsFromDatabase() {
 
-    fetch("http://localhost:8080/api/jobs")
+    fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs")
         .then(response => response.json())
         .then(data => {
 

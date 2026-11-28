@@ -3,10 +3,10 @@ const API_URL = "https://jobapplicationtracker-1-5n0g.onrender.com/api";
 async function registerUser(event) {
     event.preventDefault();
 
-    let name = document.getElementById("name").value;
-    let email = document.getElementById("email").value;
-    let password = document.getElementById("password").value;
-    let confirmPassword = document.getElementById("confirmPassword").value;
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const confirmPassword = document.getElementById("confirmPassword").value;
 
     if (password !== confirmPassword) {
         alert("Passwords do not match!");
@@ -17,26 +17,20 @@ async function registerUser(event) {
         const response = await fetch(API_URL + "/register", {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/x-www-form-urlencoded"
             },
-            body: JSON.stringify({
-                name: name,
-                email: email,
-                password: password
-            })
+            body: new URLSearchParams({ name, email, password })
         });
 
         const result = await response.text();
 
         if (response.ok) {
-            alert("Registration successful! Please login.");
+            alert(result);
             window.location.href = "login.html";
         } else {
-            alert("Registration failed: " + result);
+            alert(result);
         }
-
     } catch (error) {
-        alert("Unable to connect to the server. Please try again.");
-        console.error(error);
+        alert("Server connection failed!");
     }
 }

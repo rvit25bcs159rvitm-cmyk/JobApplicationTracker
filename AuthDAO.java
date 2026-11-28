@@ -3,7 +3,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.security.SecureRandom;
 import java.security.MessageDigest;
-import java.security.spec.PBEKeySpec;
+import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.SecretKeyFactory;
 import java.util.Base64;
 

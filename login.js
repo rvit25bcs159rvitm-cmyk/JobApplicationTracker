@@ -19,7 +19,7 @@ async function loginUser(event) {
 
         if (response.ok) {
             alert("Login successful!");
-            window.location.href = "index.html";
+            window.location.href = "dashboard.html";
         } else {
             alert(result);
         }

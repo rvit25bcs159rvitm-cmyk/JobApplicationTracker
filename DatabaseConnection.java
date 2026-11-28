@@ -1,38 +1,50 @@
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Properties;
 
 public class DatabaseConnection {
 
-    private static final String URL = "jdbc:sqlite:database/jobtracker.db";
-
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL);
-    }
 
-    public static void main(String[] args) {
+        try {
+            String databaseUrl = System.getenv("DATABASE_URL");
 
-        String sql = "CREATE TABLE IF NOT EXISTS applications (" +
-                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "company TEXT NOT NULL, " +
-                "role TEXT NOT NULL, " +
-                "status TEXT, " +
-                "date TEXT, " +
-                "deadline TEXT, " +
-                "interview TEXT, " +
-                "result TEXT)";
+            if (databaseUrl == null || databaseUrl.isEmpty()) {
+                throw new SQLException("DATABASE_URL is missing!");
+            }
 
-        try (Connection connection = getConnection();
-             Statement statement = connection.createStatement()) {
+            URI uri = URI.create(databaseUrl);
 
-            statement.execute(sql);
+            String[] credentials = uri.getRawUserInfo().split(":", 2);
 
-            System.out.println("Database connected successfully!");
-            System.out.println("Applications table created successfully!");
+            String username = URLDecoder.decode(
+                credentials[0], StandardCharsets.UTF_8
+            );
 
-        } catch (SQLException e) {
-            e.printStackTrace();
+            String password = URLDecoder.decode(
+                credentials[1], StandardCharsets.UTF_8
+            );
+
+            int port = uri.getPort() == -1 ? 5432 : uri.getPort();
+
+            String jdbcUrl = "jdbc:postgresql://"
+                    + uri.getHost()
+                    + ":" + port
+                    + uri.getPath()
+                    + "?sslmode=require";
+
+            Properties properties = new Properties();
+            properties.setProperty("user", username);
+            properties.setProperty("password", password);
+
+            return DriverManager.getConnection(jdbcUrl, properties);
+
+        } catch (Exception e) {
+            throw new SQLException("Database connection failed!", e);
         }
     }
 }

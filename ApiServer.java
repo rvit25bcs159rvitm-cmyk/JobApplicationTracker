@@ -16,7 +16,11 @@ public class ApiServer {
 
 HttpServer server = HttpServer.create(
     new InetSocketAddress(port), 0
-);
+); String portValue = System.getenv("PORT");
+
+int port = (portValue == null || portValue.isEmpty())
+        ? 8080
+        : Integer.parseInt(portValue);
 
         server.createContext("/api/test", exchange -> {
 

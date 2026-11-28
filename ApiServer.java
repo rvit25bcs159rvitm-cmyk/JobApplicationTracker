@@ -35,6 +35,62 @@ public class ApiServer {
             os.close();
         });
 
+        server.createContext("/api/register", exchange -> {
+
+    exchange.getResponseHeaders().add(
+        "Access-Control-Allow-Origin", "*"
+    );
+
+    exchange.getResponseHeaders().add(
+        "Access-Control-Allow-Headers", "Content-Type"
+    );
+
+    exchange.getResponseHeaders().add(
+        "Access-Control-Allow-Methods", "POST, OPTIONS"
+    );
+
+    if (exchange.getRequestMethod().equals("OPTIONS")) {
+        exchange.sendResponseHeaders(204, -1);
+        exchange.close();
+        return;
+    }
+
+    String body = new String(
+        exchange.getRequestBody().readAllBytes(),
+        StandardCharsets.UTF_8
+    );
+
+    Map<String, String> data = new HashMap<>();
+
+    for (String pair : body.split("&")) {
+        String[] parts = pair.split("=", 2);
+
+        if (parts.length == 2) {
+            data.put(
+                URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
+                URLDecoder.decode(parts[1], StandardCharsets.UTF_8)
+            );
+        }
+    }
+
+    boolean success = AuthDAO.register(
+        data.get("name"),
+        data.get("email"),
+        data.get("password")
+    );
+
+    String response = success
+        ? "Registration successful!"
+        : "Registration failed. Check your details or email.";
+
+    byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+
+    exchange.sendResponseHeaders(success ? 200 : 400, bytes.length);
+
+    try (OutputStream os = exchange.getResponseBody()) {
+        os.write(bytes);
+    }
+});
         server.createContext("/api/jobs", exchange -> {
 
             exchange.getResponseHeaders().add(

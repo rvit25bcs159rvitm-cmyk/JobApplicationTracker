@@ -1,11 +1,30 @@
-function loginUser(event) {
+const API_URL = "https://jobapplicationtracker-1-5n0g.onrender.com/api";
 
+async function loginUser(event) {
     event.preventDefault();
 
-    let email = document.getElementById("email").value;
-    let password = document.getElementById("password").value;
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
 
-    alert("Login page is working!");
+    try {
+        const response = await fetch(API_URL + "/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: new URLSearchParams({ email, password })
+        });
 
-    window.location.href = "index.html";
+        const result = await response.text();
+
+        if (response.ok) {
+            alert("Login successful!");
+            window.location.href = "index.html";
+        } else {
+            alert(result);
+        }
+
+    } catch (error) {
+        alert("Server connection failed!");
+    }
 }

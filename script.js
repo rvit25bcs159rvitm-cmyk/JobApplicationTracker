@@ -1,4 +1,6 @@
-let applications = JSON.parse(localStorage.getItem("applications")) || [];
+let savedApplications = JSON.parse(localStorage.getItem("applications") || "[]");
+
+let applications = Array.isArray(savedApplications) ? savedApplications : [];
 
 function addApplication() {
 

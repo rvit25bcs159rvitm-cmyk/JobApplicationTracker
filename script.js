@@ -306,28 +306,36 @@ function testBackend() {
             alert("Backend connection failed!");
             console.error(error);
         });
-}
 function loadApplicationsFromDatabase() {
 
-    fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs")
-        .then(response => response.json())
-        .then(data => {
+    fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs", {
+        method: "GET",
+        headers: {
+            "Authorization": "Bearer " + localStorage.getItem("token")
+        }
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("Failed to load applications: " + response.status);
+        }
+        return response.json();
+    })
+    .then(data => {
 
-            applications = data;
+        applications = Array.isArray(data) ? data : [];
 
-            saveApplications();
-            displayApplications();
-            updateDashboard();
-            updateResultSummary();
+        saveApplications();
+        displayApplications();
+        updateDashboard();
+        updateResultSummary();
 
-            console.log("Applications loaded from database!");
+        console.log("Applications loaded from database!");
 
-        })
-        .catch(error => {
-            console.error("Unable to load applications:", error);
-        });
+    })
+    .catch(error => {
+        console.error("Unable to load applications:", error);
+    });
 }
-
 loadApplicationsFromDatabase();
 
 testBackend();

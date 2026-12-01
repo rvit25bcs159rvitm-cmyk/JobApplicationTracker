@@ -23,7 +23,7 @@ async function loginUser(event) {
             alert("Login successful!");
             window.location.href = "dashboard.html";
         } else {
-            alert(result);
+            alert(result.message || "Login failed. Please try again.");
         }
 
     } catch (error) {

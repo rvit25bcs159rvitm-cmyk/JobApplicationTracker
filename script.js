@@ -103,7 +103,10 @@ function deleteApplication(index) {
     }
 
     fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs/" + job.id, {
-        method: "DELETE"
+        method: "DELETE",
+headers: {
+    "Authorization": "Bearer " + localStorage.getItem("token")
+}
     })
     .then(response => {
         if (!response.ok) {

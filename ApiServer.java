@@ -1,355 +1,377 @@
 import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpExchange;
+
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.List;
+import java.io.*;
+import java.util.*;
+import java.security.*;
 
 public class ApiServer {
+
+    private static final Map<String, Integer> sessions =
+            new HashMap<>();
 
     public static void main(String[] args) throws Exception {
 
         int port = Integer.parseInt(
-            System.getenv().getOrDefault("PORT", "8080")
-        );
+                System.getenv().getOrDefault("PORT", "8080"));
 
         HttpServer server = HttpServer.create(
-            new InetSocketAddress(port), 0
-        );
+                new InetSocketAddress(port), 0);
 
+        // TEST API
         server.createContext("/api/test", exchange -> {
-
-            String response = "Java Backend Connected Successfully!";
-            exchange.getResponseHeaders().add(
-                "Access-Control-Allow-Origin", "*"
-            );
-
-            byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(200, bytes.length);
-
-            OutputStream os = exchange.getResponseBody();
-            os.write(bytes);
-            os.close();
-        });
-
-        server.createContext("/api/register", exchange -> {
-
-    exchange.getResponseHeaders().add(
-        "Access-Control-Allow-Origin", "*"
-    );
-
-    exchange.getResponseHeaders().add(
-        "Access-Control-Allow-Headers", "Content-Type"
-    );
-
-    exchange.getResponseHeaders().add(
-        "Access-Control-Allow-Methods", "POST, OPTIONS"
-    );
-
-    if (exchange.getRequestMethod().equals("OPTIONS")) {
-        exchange.sendResponseHeaders(204, -1);
-        exchange.close();
-        return;
-    }
-
-    String body = new String(
-        exchange.getRequestBody().readAllBytes(),
-        StandardCharsets.UTF_8
-    );
-
-    Map<String, String> data = new HashMap<>();
-
-    for (String pair : body.split("&")) {
-        String[] parts = pair.split("=", 2);
-
-        if (parts.length == 2) {
-            data.put(
-                URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
-                URLDecoder.decode(parts[1], StandardCharsets.UTF_8)
-            );
-        }
-    }
-
-    boolean success = AuthDAO.register(
-        data.get("name"),
-        data.get("email"),
-        data.get("password")
-    );
-
-    String response = success
-        ? "Registration successful!"
-        : "Registration failed. Check your details or email.";
-
-    byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
-
-    exchange.sendResponseHeaders(success ? 200 : 400, bytes.length);
-
-    try (OutputStream os = exchange.getResponseBody()) {
-        os.write(bytes);
-    }
-});
-       server.createContext("/api/login", exchange -> {
-
-    exchange.getResponseHeaders().add(
-        "Access-Control-Allow-Origin", "*"
-    );
-
-    exchange.getResponseHeaders().add(
-        "Access-Control-Allow-Headers", "Content-Type"
-    );
-
-    exchange.getResponseHeaders().add(
-        "Access-Control-Allow-Methods", "POST, OPTIONS"
-    );
-
-    if (exchange.getRequestMethod().equals("OPTIONS")) {
-        exchange.sendResponseHeaders(204, -1);
-        exchange.close();
-        return;
-    }
-
-    String body = new String(
-        exchange.getRequestBody().readAllBytes(),
-        StandardCharsets.UTF_8
-    );
-
-    Map<String, String> data = new HashMap<>();
-
-    for (String pair : body.split("&")) {
-        String[] parts = pair.split("=", 2);
-
-        if (parts.length == 2) {
-            data.put(
-                URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
-                URLDecoder.decode(parts[1], StandardCharsets.UTF_8)
-            );
-        }
-    }
-
-    boolean success = AuthDAO.login(
-        data.get("email"),
-        data.get("password")
-    );
-
-    String response = success
-        ? "Login successful!"
-        : "Invalid email or password!";
-
-    byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
-
-    exchange.sendResponseHeaders(success ? 200 : 401, bytes.length);
-
-    try (OutputStream os = exchange.getResponseBody()) {
-        os.write(bytes);
-    }
-});
-        server.createContext("/api/jobs", exchange -> {
-
-            exchange.getResponseHeaders().add(
-                "Access-Control-Allow-Origin", "*"
-            );
-
-            exchange.getResponseHeaders().add(
-                "Access-Control-Allow-Methods", "GET, POST, OPTIONS"
-            );
-
-            exchange.getResponseHeaders().add(
-                "Access-Control-Allow-Headers", "Content-Type"
-            );
+            cors(exchange);
 
             if (exchange.getRequestMethod().equals("OPTIONS")) {
                 exchange.sendResponseHeaders(204, -1);
-                exchange.close();
                 return;
             }
 
-            if (exchange.getRequestMethod().equals("GET")) {
+            sendText(exchange, 200,
+                    "Java Backend Connected Successfully!");
+        });
 
-                List<Map<String, Object>> jobs = JobDAO.getAllJobs();
+        // REGISTER
+        server.createContext("/api/register", exchange -> {
+            cors(exchange);
 
-                StringBuilder json = new StringBuilder("[");
-                
-                for (int i = 0; i < jobs.size(); i++) {
-                    Map<String, Object> job = jobs.get(i);
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                return;
+            }
 
-                    if (i > 0) {
-                        json.append(",");
-                    }
+            try {
+                Map<String, String> data = readData(exchange);
 
-                    json.append("{");
-                    json.append("\"id\":").append(job.get("id")).append(",");
-                    json.append("\"company\":\"").append(escape(job.get("company"))).append("\",");
-                    json.append("\"role\":\"").append(escape(job.get("role"))).append("\",");
-                    json.append("\"status\":\"").append(escape(job.get("status"))).append("\",");
-                    json.append("\"date\":\"").append(escape(job.get("date"))).append("\",");
-                    json.append("\"deadline\":\"").append(escape(job.get("deadline"))).append("\",");
-                    json.append("\"interview\":\"").append(escape(job.get("interview"))).append("\",");
-                    json.append("\"result\":\"").append(escape(job.get("result"))).append("\"");
-                    json.append("}");
+                boolean success = AuthDAO.register(
+                        data.get("name"),
+                        data.get("email"),
+                        data.get("password"));
+
+                if (success) {
+                    sendText(exchange, 200,
+                            "Registration successful!");
+                } else {
+                    sendText(exchange, 400,
+                            "Registration failed. Check your details or email.");
                 }
 
-                json.append("]");
-
-                byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
-
-                exchange.getResponseHeaders().add(
-                    "Content-Type", "application/json"
-                );
-
-                exchange.sendResponseHeaders(200, bytes.length);
-
-                OutputStream os = exchange.getResponseBody();
-                os.write(bytes);
-                os.close();
-
-            } else if (exchange.getRequestMethod().equals("POST")) {
-
-                InputStream input = exchange.getRequestBody();
-
-                String body = new String(
-                    input.readAllBytes(),
-                    StandardCharsets.UTF_8
-                );
-
-                Map<String, String> data = new HashMap<>();
-
-                for (String pair : body.split("&")) {
-                    String[] parts = pair.split("=", 2);
-
-                    if (parts.length == 2) {
-                        data.put(
-                            URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
-                            URLDecoder.decode(parts[1], StandardCharsets.UTF_8)
-                        );
-                    }
-                }
-
-                JobDAO.addJob(
-                    data.get("company"),
-                    data.get("role"),
-                    data.get("status"),
-                    data.get("date"),
-                    data.get("deadline"),
-                    data.get("interview"),
-                    data.get("result")
-                );
-
-                String response = "Application saved to database!";
-                byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
-
-                exchange.sendResponseHeaders(200, bytes.length);
-
-                OutputStream os = exchange.getResponseBody();
-                os.write(bytes);
-                os.close();
-
-            } else {
-                exchange.sendResponseHeaders(405, -1);
-                exchange.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+                sendText(exchange, 400, "Registration failed!");
             }
         });
 
+        // LOGIN
+        server.createContext("/api/login", exchange -> {
+            cors(exchange);
+
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                return;
+            }
+
+            try {
+                Map<String, String> data = readData(exchange);
+
+                String email = data.get("email");
+                String password = data.get("password");
+
+                boolean success = AuthDAO.login(email, password);
+
+                if (!success) {
+                    sendJson(exchange, 401,
+                            "{\"message\":\"Invalid email or password\"}");
+                    return;
+                }
+
+                Map<String, Object> user =
+                        JobDAO.findUser(email);
+
+                if (user == null) {
+                    sendJson(exchange, 401,
+                            "{\"message\":\"User not found\"}");
+                    return;
+                }
+
+                int userId = ((Number) user.get("id")).intValue();
+
+                String token = createSession(userId);
+
+                sendJson(exchange, 200,
+                        "{\"message\":\"Login successful\","
+                        + "\"token\":\"" + token + "\"}");
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                sendJson(exchange, 500,
+                        "{\"message\":\"Login failed\"}");
+            }
+        });
+
+        // VIEW AND ADD APPLICATIONS
+        server.createContext("/api/jobs", exchange -> {
+            cors(exchange);
+
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                return;
+            }
+
+            Integer userId = getUserId(exchange);
+
+            if (userId == null) {
+                sendJson(exchange, 401,
+                        "{\"message\":\"Please login first\"}");
+                return;
+            }
+
+            try {
+                if (exchange.getRequestMethod().equals("GET")) {
+
+                    List<Map<String, Object>> jobs =
+                            JobDAO.getAllJobs(userId);
+
+                    sendJson(exchange, 200, jobsToJson(jobs));
+
+                } else if (exchange.getRequestMethod().equals("POST")) {
+
+                    Map<String, String> data = readData(exchange);
+
+                    JobDAO.addJob(
+                            userId,
+                            data.get("company"),
+                            data.get("role"),
+                            data.get("status"),
+                            data.get("date"),
+                            data.get("deadline"),
+                            data.get("interview"),
+                            data.get("result"));
+
+                    sendJson(exchange, 200,
+                            "{\"message\":\"Application saved\"}");
+
+                } else {
+                    sendText(exchange, 405, "Method not allowed");
+                }
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                sendJson(exchange, 500,
+                        "{\"message\":\"Database operation failed\"}");
+            }
+        });
+
+        // UPDATE AND DELETE APPLICATIONS
         server.createContext("/api/jobs/", exchange -> {
+            cors(exchange);
 
-    exchange.getResponseHeaders().add(
-        "Access-Control-Allow-Origin", "*"
-    );
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                return;
+            }
 
-    exchange.getResponseHeaders().add(
-        "Access-Control-Allow-Methods", "DELETE,PUT, OPTIONS"
-    );
+            Integer userId = getUserId(exchange);
 
-    if (exchange.getRequestMethod().equals("OPTIONS")) {
-        exchange.sendResponseHeaders(204, -1);
-        exchange.close();
-        return;
+            if (userId == null) {
+                sendJson(exchange, 401,
+                        "{\"message\":\"Please login first\"}");
+                return;
+            }
+
+            try {
+                String path = exchange.getRequestURI().getPath();
+
+                int id = Integer.parseInt(
+                        path.substring(path.lastIndexOf("/") + 1));
+
+                if (exchange.getRequestMethod().equals("DELETE")) {
+
+                    JobDAO.deleteJob(id, userId);
+
+                    sendJson(exchange, 200,
+                            "{\"message\":\"Application deleted\"}");
+
+                } else if (exchange.getRequestMethod().equals("PUT")) {
+
+                    Map<String, String> data = readData(exchange);
+
+                    JobDAO.updateJob(
+                            id,
+                            userId,
+                            data.get("company"),
+                            data.get("role"),
+                            data.get("status"),
+                            data.get("date"));
+
+                    sendJson(exchange, 200,
+                            "{\"message\":\"Application updated\"}");
+
+                } else {
+                    sendText(exchange, 405, "Method not allowed");
+                }
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                sendJson(exchange, 500,
+                        "{\"message\":\"Update failed\"}");
+            }
+        });
+
+        server.start();
+
+        System.out.println("Secure Job Tracker API started!");
+        System.out.println("Waiting for requests...");
     }
 
-    if (exchange.getRequestMethod().equals("DELETE")) {
+    // CORS
+    private static void cors(HttpExchange exchange) {
 
-        String path = exchange.getRequestURI().getPath();
-        int id = Integer.parseInt(
-            path.substring(path.lastIndexOf("/") + 1)
-        );
+        exchange.getResponseHeaders().set(
+                "Access-Control-Allow-Origin", "*");
 
-        JobDAO.deleteJob(id);
+        exchange.getResponseHeaders().set(
+                "Access-Control-Allow-Methods",
+                "GET, POST, PUT, DELETE, OPTIONS");
 
-        String response = "Application deleted successfully!";
-        byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set(
+                "Access-Control-Allow-Headers",
+                "Content-Type, Authorization");
+    }
 
-        exchange.sendResponseHeaders(200, bytes.length);
+    // READ FORM DATA
+    private static Map<String, String> readData(
+            HttpExchange exchange) throws IOException {
 
-        OutputStream os = exchange.getResponseBody();
-        os.write(bytes);
-        os.close();
-    }else if (exchange.getRequestMethod().equals("PUT")) {
+        String body = new String(
+                exchange.getRequestBody().readAllBytes(),
+                StandardCharsets.UTF_8);
 
-    String path = exchange.getRequestURI().getPath();
+        Map<String, String> data = new HashMap<>();
 
-    int id = Integer.parseInt(
-        path.substring(path.lastIndexOf("/") + 1)
-    );
+        for (String pair : body.split("&")) {
+            String[] parts = pair.split("=", 2);
 
-    String body = new String(
-        exchange.getRequestBody().readAllBytes(),
-        StandardCharsets.UTF_8
-    );
-
-    Map<String, String> data = new HashMap<>();
-
-    for (String pair : body.split("&")) {
-
-        String[] parts = pair.split("=", 2);
-
-        if (parts.length == 2) {
-            data.put(
-                URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
-                URLDecoder.decode(parts[1], StandardCharsets.UTF_8)
-            );
+            if (parts.length == 2) {
+                data.put(
+                        URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
+                        URLDecoder.decode(parts[1], StandardCharsets.UTF_8));
+            }
         }
+
+        return data;
     }
 
-    JobDAO.updateJob(
-        id,
-        data.get("company"),
-        data.get("role"),
-        data.get("status"),
-        data.get("date")
-    );
+    // CREATE LOGIN TOKEN
+    private static String createSession(int userId) {
 
-    String response = "Application updated successfully!";
+        String token = UUID.randomUUID().toString();
 
-    byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+        sessions.put(token, userId);
 
-    exchange.sendResponseHeaders(200, bytes.length);
+        return token;
+    }
 
-    OutputStream os = exchange.getResponseBody();
-    os.write(bytes);
-    os.close();
+    // IDENTIFY LOGGED-IN USER
+    private static Integer getUserId(HttpExchange exchange) {
 
-} else {
-    exchange.sendResponseHeaders(405, -1);
-    exchange.close();
-}
-});
-server.start();
+        String auth = exchange.getRequestHeaders()
+                .getFirst("Authorization");
 
-        System.out.println("API Server started!");
-        System.out.println("Waiting for job applications...");
+        if (auth == null || !auth.startsWith("Bearer ")) {
+            return null;
+        }
+
+        return sessions.get(auth.substring(7));
+    }
+
+    // CONVERT APPLICATIONS TO JSON
+    private static String jobsToJson(
+            List<Map<String, Object>> jobs) {
+
+        StringBuilder json = new StringBuilder("[");
+
+        for (int i = 0; i < jobs.size(); i++) {
+
+            Map<String, Object> job = jobs.get(i);
+
+            if (i > 0) json.append(",");
+
+            json.append("{");
+
+            String[] fields = {
+                    "id", "company", "role", "status",
+                    "date", "deadline", "interview", "result"
+            };
+
+            for (int j = 0; j < fields.length; j++) {
+
+                String field = fields[j];
+
+                if (j > 0) json.append(",");
+
+                json.append("\"").append(field).append("\":");
+
+                Object value = job.get(field);
+
+                if (field.equals("id")) {
+                    json.append(value);
+                } else {
+                    json.append("\"").append(escape(value)).append("\"");
+                }
+            }
+
+            json.append("}");
+        }
+
+        return json.append("]").toString();
     }
 
     private static String escape(Object value) {
-        if (value == null) {
-            return "";
-        }
+
+        if (value == null) return "";
 
         return value.toString()
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r");
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r");
+    }
+
+    // SEND TEXT RESPONSE
+    private static void sendText(
+            HttpExchange exchange, int status, String response)
+            throws IOException {
+
+        byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+
+        exchange.getResponseHeaders().set(
+                "Content-Type", "text/plain; charset=UTF-8");
+
+        exchange.sendResponseHeaders(status, bytes.length);
+
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
+    }
+
+    // SEND JSON RESPONSE
+    private static void sendJson(
+            HttpExchange exchange, int status, String response)
+            throws IOException {
+
+        byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+
+        exchange.getResponseHeaders().set(
+                "Content-Type", "application/json; charset=UTF-8");
+
+        exchange.sendResponseHeaders(status, bytes.length);
+
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
     }
 }

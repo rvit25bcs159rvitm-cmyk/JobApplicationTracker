@@ -1,4 +1,5 @@
 const API_URL = "https://jobapplicationtracker-1-5n0g.onrender.com/api";
+
 async function loginUser(event) {
     event.preventDefault();
 
@@ -14,28 +15,18 @@ async function loginUser(event) {
             body: new URLSearchParams({ email, password })
         });
 
-        const text = await response.text();
-
-        let result;
-
-        try {
-            result = JSON.parse(text);
-        } catch {
-            result = { message: text };
-        }
-
-        console.log("Login response:", result);
+        const result = await response.json();
 
         if (response.ok && result.token) {
             localStorage.setItem("token", result.token);
             alert("Login successful!");
             window.location.href = "dashboard.html";
         } else {
-            alert(JSON.stringify(result, null, 2));
+            alert(result.message || "Invalid email or password");
         }
 
     } catch (error) {
-        console.error("Login error:", error);
+        console.error(error);
         alert("Server connection failed!");
     }
 }

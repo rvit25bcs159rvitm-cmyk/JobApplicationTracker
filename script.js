@@ -27,9 +27,10 @@ function addApplication() {
 
     fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-        },
+       headers: {
+    "Content-Type": "application/x-www-form-urlencoded",
+    "Authorization": "Bearer " + localStorage.getItem("token")
+},
         body: new URLSearchParams(job)
     })
     .then(response => {

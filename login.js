@@ -15,9 +15,11 @@ async function loginUser(event) {
             body: new URLSearchParams({ email, password })
         });
 
-        const result = await response.text();
+        const result = await response.json();
 
         if (response.ok) {
+            localStorage.setItem("token", result.token);
+
             alert("Login successful!");
             window.location.href = "dashboard.html";
         } else {
@@ -26,5 +28,6 @@ async function loginUser(event) {
 
     } catch (error) {
         alert("Server connection failed!");
+        console.error(error);
     }
 }

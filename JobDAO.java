@@ -1,21 +1,135 @@
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.*;
+import java.util.*;
 
 public class JobDAO {
 
-    public static void addJob(String company, String role,
-            String status, String date, String deadline,
-            String interview, String result) {
+    public static int registerUser(String name, String email,
+                                   String passwordHash) throws SQLException {
+
+        String sql = "INSERT INTO users (name, email, password_hash) "
+                   + "VALUES (?, ?, ?) RETURNING id";
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, name);
+            ps.setString(2, email);
+            ps.setString(3, passwordHash);
+
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) return rs.getInt("id");
+        }
+
+        throw new SQLException("User registration failed");
+    }
+
+    public static Map<String, Object> findUser(String email)
+            throws SQLException {
+
+        String sql = "SELECT id, name, email, password_hash "
+                   + "FROM users WHERE email = ?";
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, email);
+
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                Map<String, Object> user = new HashMap<>();
+                user.put("id", rs.getInt("id"));
+                user.put("name", rs.getString("name"));
+                user.put("email", rs.getString("email"));
+                user.put("password_hash", rs.getString("password_hash"));
+                return user;
+            }
+        }
+
+        return null;
+    }
+
+    public static void addJob(int userId, String company,
+            String role, String status, String date,
+            String deadline, String interview, String result)
+            throws SQLException {
 
         String sql = "INSERT INTO applications "
-                + "(company, role, status, date, deadline, interview, result) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+                + "(user_id, company, role, status, date, deadline, interview, result) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+            ps.setString(2, company);
+            ps.setString(3, role);
+            ps.setString(4, status);
+            ps.setString(5, date);
+            ps.setString(6, deadline);
+            ps.setString(7, interview);
+            ps.setString(8, result);
+
+            ps.executeUpdate();
+        }
+    }
+
+    public static List<Map<String, Object>> getAllJobs(int userId)
+            throws SQLException {
+
+        List<Map<String, Object>> jobs = new ArrayList<>();
+
+        String sql = "SELECT * FROM applications WHERE user_id = ? "
+                   + "ORDER BY id DESC";
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+
+            ResultSet rs = ps.executeQuery();
+
+            while (rs.next()) {
+                Map<String, Object> job = new LinkedHashMap<>();
+
+                job.put("id", rs.getInt("id"));
+                job.put("company", rs.getString("company"));
+                job.put("role", rs.getString("role"));
+                job.put("status", rs.getString("status"));
+                job.put("date", rs.getString("date"));
+                job.put("deadline", rs.getString("deadline"));
+                job.put("interview", rs.getString("interview"));
+                job.put("result", rs.getString("result"));
+
+                jobs.add(job);
+            }
+        }
+
+        return jobs;
+    }
+
+    public static void deleteJob(int id, int userId)
+            throws SQLException {
+
+        String sql = "DELETE FROM applications WHERE id = ? AND user_id = ?";
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public static void updateJob(int id, int userId,
+            String company, String role, String status, String date)
+            throws SQLException {
+
+        String sql = "UPDATE applications "
+                + "SET company=?, role=?, status=?, date=? "
+                + "WHERE id=? AND user_id=?";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -24,164 +138,10 @@ public class JobDAO {
             ps.setString(2, role);
             ps.setString(3, status);
             ps.setString(4, date);
-            ps.setString(5, deadline);
-            ps.setString(6, interview);
-            ps.setString(7, result);
+            ps.setInt(5, id);
+            ps.setInt(6, userId);
 
             ps.executeUpdate();
-
-            System.out.println("Job application saved successfully!");
-
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
-public static void viewJobs() {
-
-    String sql = "SELECT * FROM applications";
-
-    try (Connection con = DatabaseConnection.getConnection();
-         java.sql.Statement stmt = con.createStatement();
-         java.sql.ResultSet rs = stmt.executeQuery(sql)) {
-
-        System.out.println("\n--- Saved Job Applications ---");
-
-        while (rs.next()) {
-            System.out.println("ID: " + rs.getInt("id"));
-            System.out.println("Company: " + rs.getString("company"));
-            System.out.println("Role: " + rs.getString("role"));
-            System.out.println("Status: " + rs.getString("status"));
-            System.out.println("----------------------");
-        }
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-}public static void updateStatus(int id, String newStatus) {
-
-    String sql = "UPDATE applications SET status = ? WHERE id = ?";
-
-    try (Connection con = DatabaseConnection.getConnection();
-         java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
-
-        ps.setString(1, newStatus);
-        ps.setInt(2, id);
-
-        int rows = ps.executeUpdate();
-
-        if (rows > 0) {
-            System.out.println("Application status updated successfully!");
-        } else {
-            System.out.println("Application ID not found!");
-        }
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-}
-public static void deleteJob(int id) {
-
-    String sql = "DELETE FROM applications WHERE id = ?";
-
-    try (Connection con = DatabaseConnection.getConnection();
-         java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
-
-        ps.setInt(1, id);
-
-        int rows = ps.executeUpdate();
-
-        if (rows > 0) {
-            System.out.println("Application deleted successfully!");
-        } else {
-            System.out.println("Application ID not found!");
-        }
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-}
-public static void searchJob(String company) {
-
-    String sql = "SELECT * FROM applications WHERE company LIKE ?";
-
-    try (Connection con = DatabaseConnection.getConnection();
-         java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
-
-        ps.setString(1, "%" + company + "%");
-
-        java.sql.ResultSet rs = ps.executeQuery();
-
-        boolean found = false;
-
-        while (rs.next()) {
-            found = true;
-
-            System.out.println("ID: " + rs.getInt("id"));
-            System.out.println("Company: " + rs.getString("company"));
-            System.out.println("Role: " + rs.getString("role"));
-            System.out.println("Status: " + rs.getString("status"));
-        }
-
-        if (!found) {
-            System.out.println("No application found!");
-        }
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-}
-public static List<Map<String, Object>> getAllJobs() {
-
-    List<Map<String, Object>> jobs = new ArrayList<>();
-
-    String sql = "SELECT * FROM applications";
-
-    try (Connection con = DatabaseConnection.getConnection();
-         Statement stmt = con.createStatement();
-         ResultSet rs = stmt.executeQuery(sql)) {
-
-        while (rs.next()) {
-
-            Map<String, Object> job = new LinkedHashMap<>();
-
-            job.put("id", rs.getInt("id"));
-            job.put("company", rs.getString("company"));
-            job.put("role", rs.getString("role"));
-            job.put("status", rs.getString("status"));
-            job.put("date", rs.getString("date"));
-            job.put("deadline", rs.getString("deadline"));
-            job.put("interview", rs.getString("interview"));
-            job.put("result", rs.getString("result"));
-
-            jobs.add(job);
-        }
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-
-    return jobs;
-}
-public static void updateJob(int id, String company, String role,
-        String status, String date) {
-
-    String sql = "UPDATE applications SET company=?, role=?, status=?, date=? WHERE id=?";
-
-    try (Connection con = DatabaseConnection.getConnection();
-         PreparedStatement ps = con.prepareStatement(sql)) {
-
-        ps.setString(1, company);
-        ps.setString(2, role);
-        ps.setString(3, status);
-        ps.setString(4, date);
-        ps.setInt(5, id);
-
-        ps.executeUpdate();
-
-        System.out.println("Application updated successfully!");
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-}
 }

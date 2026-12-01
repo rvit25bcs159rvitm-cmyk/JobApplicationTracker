@@ -157,12 +157,13 @@ public class ApiServer {
                 } else {
                     sendText(exchange, 405, "Method not allowed");
                 }
+                } catch (Exception e) {
+    e.printStackTrace();
 
-            } catch (Exception e) {
-                e.printStackTrace();
-                sendJson(exchange, 500,
-                        "{\"message\":\"Database operation failed\"}");
-            }
+    sendJson(exchange, 500,
+            "{\"message\":\"Database error: "
+            + escape(e.getMessage()) + "\"}");
+}
         });
 
         // UPDATE AND DELETE APPLICATIONS

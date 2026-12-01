@@ -148,8 +148,9 @@ function editApplication(index) {
         fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs/" + job.id, {
             method: "PUT",
             headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
+    "Content-Type": "application/x-www-form-urlencoded",
+    "Authorization": "Bearer " + localStorage.getItem("token")
+},
             body: new URLSearchParams(updatedJob)
         })
         .then(response => {

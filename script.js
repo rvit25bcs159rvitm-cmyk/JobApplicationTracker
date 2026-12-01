@@ -345,3 +345,4 @@ updateResultSummary();
 
 checkDeadlines();
 checkInterviews();
+}

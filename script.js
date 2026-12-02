@@ -44,7 +44,7 @@ function addApplication() {
 })
     .then(message => {
     loadApplicationsFromDatabase();
-    alert(message);
+    alert("Application added to database successfully!");
 
         document.getElementById("company").value = "";
         document.getElementById("role").value = "";

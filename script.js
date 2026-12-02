@@ -35,12 +35,15 @@ function addApplication() {
 },
         body: new URLSearchParams(job)
     })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error("Failed to save application");
-        }
-        return response.text();
-    })
+    .then(async response => {
+    let message = await response.text();
+
+    if (!response.ok) {
+        throw new Error("Server " + response.status + ": " + message);
+    }
+
+    return message;
+})
     .then(message => {
 
         applications.push(job);
@@ -59,9 +62,9 @@ function addApplication() {
 
     })
     .catch(error => {
-        alert("Unable to save application to database!");
-        console.error(error);
-    });
+    alert(error.message);
+    console.error(error);
+});
 }
 function displayApplications() {
 

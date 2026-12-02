@@ -264,18 +264,11 @@ public class ApiServer {
     }
 
     // CREATE LOGIN TOKEN
-   private static String createSession(int userId) {
-
+   private static String createSession(int userId) throws SQLException {
     String token = UUID.randomUUID().toString();
-
-    sessions.put(token, userId);
-
-    System.out.println("LOGIN: Session created");
-    System.out.println("LOGIN: Total sessions = " + sessions.size());
-
+    JobDAO.createSession(token, userId);
     return token;
 }
-
     // IDENTIFY LOGGED-IN USER
     private static Integer getUserId(HttpExchange exchange) {
 

@@ -309,6 +309,7 @@ function testBackend() {
             alert("Backend connection failed!");
             console.error(error);
         });
+}
 function loadApplicationsFromDatabase() {
 
     fetch("https://jobapplicationtracker-1-5n0g.onrender.com/api/jobs", {
@@ -348,4 +349,3 @@ updateResultSummary();
 
 checkDeadlines();
 checkInterviews();
-}

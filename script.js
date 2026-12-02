@@ -43,14 +43,8 @@ function addApplication() {
     return message;
 })
     .then(message => {
-
-        applications.push(job);
-
-        saveApplications();
-        displayApplications();
-        updateDashboard();
-
-        alert(message);
+    loadApplicationsFromDatabase();
+    alert(message);
 
         document.getElementById("company").value = "";
         document.getElementById("role").value = "";

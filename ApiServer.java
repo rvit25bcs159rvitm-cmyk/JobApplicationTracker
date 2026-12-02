@@ -10,9 +10,6 @@ import java.security.*;
 
 public class ApiServer {
 
-    private static final Map<String, Integer> sessions =
-            new HashMap<>();
-
     public static void main(String[] args) throws Exception {
 
         int port = Integer.parseInt(

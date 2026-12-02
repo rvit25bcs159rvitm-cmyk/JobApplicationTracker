@@ -270,26 +270,20 @@ public class ApiServer {
     return token;
 }
     // IDENTIFY LOGGED-IN USER
-    private static Integer getUserId(HttpExchange exchange) {
+    private static Integer getUserId(HttpExchange exchange)
+        throws SQLException {
 
     String auth = exchange.getRequestHeaders()
             .getFirst("Authorization");
 
     if (auth == null || !auth.startsWith("Bearer ")) {
-        System.out.println("DEBUG: Authorization header missing");
         return null;
     }
 
     String token = auth.substring(7);
 
-    Integer userId = sessions.get(token);
-
-    System.out.println("DEBUG: Authorization header received");
-    System.out.println("DEBUG: Token found in sessions: " + (userId != null));
-
-    return userId;
+    return JobDAO.getSessionUserId(token);
 }
-
     // CONVERT APPLICATIONS TO JSON
     private static String jobsToJson(
             List<Map<String, Object>> jobs) {

@@ -270,8 +270,7 @@ public class ApiServer {
     return token;
 }
     // IDENTIFY LOGGED-IN USER
-    private static Integer getUserId(HttpExchange exchange)
-        throws SQLException {
+    private static Integer getUserId(HttpExchange exchange) {
 
     String auth = exchange.getRequestHeaders()
             .getFirst("Authorization");
@@ -282,7 +281,12 @@ public class ApiServer {
 
     String token = auth.substring(7);
 
-    return JobDAO.getSessionUserId(token);
+    try {
+        return JobDAO.getSessionUserId(token);
+    } catch (SQLException e) {
+        e.printStackTrace();
+        return null;
+    }
 }
     // CONVERT APPLICATIONS TO JSON
     private static String jobsToJson(

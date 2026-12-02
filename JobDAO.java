@@ -144,4 +144,36 @@ public class JobDAO {
             ps.executeUpdate();
         }
     }
+    public static void createSession(String token, int userId)
+            throws SQLException {
+
+        String sql = "INSERT INTO sessions (token, user_id) VALUES (?, ?)";
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, token);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public static Integer getSessionUserId(String token)
+            throws SQLException {
+
+        String sql = "SELECT user_id FROM sessions WHERE token = ?";
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, token);
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt("user_id");
+            }
+        }
+
+        return null;
+    }
 }

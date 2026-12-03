@@ -368,5 +368,5 @@ testBackend();
 displayApplications();
 updateDashboard();
 updateResultSummary();
-checkDeadlines();
 console.log("Applications loaded from database!");
+checkDeadlines();

@@ -191,33 +191,50 @@ function saveApplications() {
     localStorage.setItem("applications", JSON.stringify(applications));
 }
 function checkDeadlines() {
+    const alertBox = document.getElementById("deadlineAlerts");
+    alertBox.innerHTML = "";
 
-    let today = new Date();
+    const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     applications.forEach(job => {
+        if (!job.deadline) return;
 
-        if (job.deadline) {
+        const deadlineDate = new Date(job.deadline + "T00:00:00");
 
-            let deadlineDate = new Date(job.deadline + "T00:00:00");
-            let difference = Math.ceil(
-                (deadlineDate - today) / (1000 * 60 * 60 * 24)
-            );
+        if (isNaN(deadlineDate.getTime())) return;
 
-            if (difference === 0) {
-                alert(job.company + " application deadline is TODAY!");
-            }
+        const difference = Math.round(
+            (deadlineDate - today) / (1000 * 60 * 60 * 24)
+        );
 
-            else if (difference > 0 && difference <= 3) {
-                alert(job.company + " application deadline is approaching!");
-            }
+        let message = "";
+        let symbol = "";
 
-           else if (difference < 0) {
-                 alert(job.company + " - Application deadline has passed!");
-           }
+        if (difference < 0) {
+            message = "Deadline has passed";
+            symbol = "🔴";
+        } else if (difference === 0) {
+            message = "Application deadline is TODAY!";
+            symbol = "🟢";
+        } else if (difference <= 3) {
+            message = "Application deadline is approaching!";
+            symbol = "🟠";
+        }
+
+        if (message) {
+            alertBox.innerHTML += `
+                <div style="padding:12px; margin:8px;
+                background:#f1f1f1; border-radius:8px;">
+                    ${symbol} <b>${job.company}</b> -
+                    ${message}
+                    <br>Deadline: ${job.deadline}
+                </div>
+            `;
         }
     });
-}function checkInterviews() {
+}
+function checkInterviews() {
 
     let now = new Date();
 
@@ -340,4 +357,5 @@ testBackend();
 displayApplications();
 updateDashboard();
 updateResultSummary();
+checkDeadlines();
 console.log("Applications loaded from database!");

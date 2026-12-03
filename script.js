@@ -192,20 +192,25 @@ function saveApplications() {
 }
 function checkDeadlines() {
     const alertBox = document.getElementById("deadlineAlerts");
+
+    if (!alertBox) return;
+
     alertBox.innerHTML = "";
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
+    let notificationCount = 0;
+
     applications.forEach(job => {
         if (!job.deadline) return;
 
-        const deadlineDate = new Date(job.deadline + "T00:00:00");
+        const deadline = new Date(job.deadline + "T00:00:00");
 
-        if (isNaN(deadlineDate.getTime())) return;
+        if (isNaN(deadline.getTime())) return;
 
         const difference = Math.round(
-            (deadlineDate - today) / (1000 * 60 * 60 * 24)
+            (deadline - today) / 86400000
         );
 
         let message = "";
@@ -223,16 +228,22 @@ function checkDeadlines() {
         }
 
         if (message) {
+            notificationCount++;
+
             alertBox.innerHTML += `
-                <div style="padding:12px; margin:8px;
-                background:#f1f1f1; border-radius:8px;">
-                    ${symbol} <b>${job.company}</b> -
-                    ${message}
+                <div style="padding:12px;margin:8px;
+                background:#f1f1f1;border-radius:8px;">
+                    ${symbol} <b>${job.company}</b>
+                    <br>${message}
                     <br>Deadline: ${job.deadline}
                 </div>
             `;
         }
     });
+
+    if (notificationCount === 0) {
+        alertBox.innerHTML = "No upcoming or passed deadlines.";
+    }
 }
 function checkInterviews() {
 

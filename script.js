@@ -340,6 +340,4 @@ testBackend();
 displayApplications();
 updateDashboard();
 updateResultSummary();
-
-checkDeadlines();
-checkInterviews();
+console.log("Applications loaded from database!");

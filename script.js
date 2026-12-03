@@ -212,9 +212,9 @@ function checkDeadlines() {
                 alert(job.company + " application deadline is approaching!");
             }
 
-            else if (difference < 0) {
-                console.log(job.company + " deadline has passed.");
-            }
+           else if (difference < 0) {
+                 alert(job.company + " - Application deadline has passed!");
+           }
         }
     });
 }function checkInterviews() {
